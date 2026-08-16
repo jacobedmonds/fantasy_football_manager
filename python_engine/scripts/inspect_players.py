@@ -1,6 +1,6 @@
 import json
 
-with open("python-engine/data/players.json", "r") as file:
+with open("python_engine/data/players.json", "r") as file:
     players = json.load(file)
 
 print(f"Total players: {len(players)}")

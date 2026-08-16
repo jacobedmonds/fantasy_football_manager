@@ -9,7 +9,7 @@ if response.status_code == 200:
     players = response.json()
     print(f"Downloaded {len(players)} players")
 
-    with open("/Users/jacobedmonds/Desktop/fantasy_football_manager/python-engine/data/players.json", "w") as file:
+    with open("/Users/jacobedmonds/Desktop/fantasy_football_manager/python_engine/data/players.json", "w") as file:
         json.dump(players, file, indent=2)
 
     print("Saved player data to data/players.json")

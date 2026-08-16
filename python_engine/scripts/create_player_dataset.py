@@ -3,7 +3,7 @@ import csv
  
 FANTASY_POSITIONS = {"QB", "RB", "WR", "TE", "K", "DEF"}
 
-with open("python-engine/data/players.json", "r") as file:
+with open("python_engine/data/players.json", "r") as file:
     players = json.load(file)
 
 fantasy_players = []
@@ -34,7 +34,7 @@ for player_id, player in players.items():
         "injury_status": player.get("injury_status"),
     })
 
-with open("python-engine/data/players.csv", "w", newline="") as file:
+with open("python_engine/data/players.csv", "w", newline="") as file:
     fieldnames = [
         "player_id",
         "name",
