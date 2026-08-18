@@ -1,17 +1,48 @@
-import requests
 import json
 
-url = "https://api.sleeper.app/v1/players/nfl"
+import requests
 
-response = requests.get(url)
+from python_engine.paths import PLAYERS_JSON, ensure_directories
 
-if response.status_code == 200:
+
+SLEEPER_PLAYERS_URL = "https://api.sleeper.app/v1/players/nfl"
+
+
+def main():
+
+    ensure_directories()
+
+    response = requests.get(
+        SLEEPER_PLAYERS_URL,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
     players = response.json()
-    print(f"Downloaded {len(players)} players")
 
-    with open("/Users/jacobedmonds/Desktop/fantasy_football_manager/python_engine/data/players.json", "w") as file:
-        json.dump(players, file, indent=2)
+    print(
+        f"Downloaded {len(players)} Sleeper players"
+    )
 
-    print("Saved player data to data/players.json")
-else:
-    print(f"Error: {response.status_code}")
+    with open(
+        PLAYERS_JSON,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            players,
+            file,
+            indent=2
+        )
+
+    print(
+        f"Saved to {PLAYERS_JSON}"
+    )
+
+    return len(players)
+
+
+if __name__ == "__main__":
+    main()

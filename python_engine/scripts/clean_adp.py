@@ -1,6 +1,10 @@
 import csv
 import re
 
+from python_engine.paths import (
+    ADP_CLEAN,
+    ADP_RAW,
+)
 
 def parse_player(player_string):
     """
@@ -47,55 +51,82 @@ def parse_position(position_string):
 
     return position, position_rank
 
+def main():
+    with open(
+        ADP_RAW,
+        "r",
+        encoding="utf-8"
+    ) as file:
+        
+        reader = csv.DictReader(file)
 
-with open("datasets/adp.csv", "r") as file:
-    reader = csv.DictReader(file)
+        required_columns = {
+            "Rank",
+            "Player (Bye)",
+            "POS",
+            "Sleeper",
+            "AVG",
+            "Real-Time",
+        }
 
-    cleaned_players = []
+        missing_columns = (
+            required_columns 
+            - set(reader.fieldnames or [])
+        )
 
-    for row in reader:
+        if missing_columns:
+            raise ValueError(
+                "FantasyPros ADP format changed. "
+                f"Missing columns: {sorted(missing_columns)}"
+            )
 
-        name, team, bye = parse_player(row["Player (Bye)"])
+        cleaned_players = []
+        for row in reader:
+            name, team, bye = parse_player(row["Player (Bye)"])
+            position, position_rank = parse_position(row["POS"])
+            cleaned_players.append({
+                "rank": row["Rank"],
+                "name": name,
+                "position": position,
+                "position_rank": position_rank,
+                "team": team,
+                "bye": bye,
+                "sleeper_adp": row["Sleeper"],
+                "consensus_adp": row["AVG"],
+                "realtime_adp": row["Real-Time"]
+            })
 
-        position, position_rank = parse_position(row["POS"])
+    with open(
+        ADP_CLEAN,
+        "w",
+        newline="",
+        encoding="utf-8"
+    ) as file:
 
-        cleaned_players.append({
-            "rank": row["Rank"],
-            "name": name,
-            "position": position,
-            "position_rank": position_rank,
-            "team": team,
-            "bye": bye,
-            "sleeper_adp": row["Sleeper"],
-            "consensus_adp": row["AVG"],
-            "realtime_adp": row["Real-Time"]
-        })
+        fieldnames = [
+            "rank",
+            "name",
+            "position",
+            "position_rank",
+            "team",
+            "bye",
+            "sleeper_adp",
+            "consensus_adp",
+            "realtime_adp"
+        ]
 
-
-with open("datasets/adp_clean.csv", "w", newline="") as file:
-
-    fieldnames = [
-        "rank",
-        "name",
-        "position",
-        "position_rank",
-        "team",
-        "bye",
-        "sleeper_adp",
-        "consensus_adp",
-        "realtime_adp"
-    ]
-
-    writer = csv.DictWriter(file, fieldnames=fieldnames)
-
-    writer.writeheader()
-    writer.writerows(cleaned_players)
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(cleaned_players)
 
 
-print(f"Cleaned {len(cleaned_players)} players")
-print("Saved to datasets/adp_clean.csv")
+    print(f"Cleaned {len(cleaned_players)} players")
+    print("Saved to datasets/adp_clean.csv")
 
-print("\nFirst 5 players:")
+    print("\nFirst 5 players:")
 
-for player in cleaned_players[:5]:
-    print(player)
+    for player in cleaned_players[:5]:
+        print(player)
+
+if __name__ == "__main__":
+    main()

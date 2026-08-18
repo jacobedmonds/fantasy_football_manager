@@ -4,18 +4,42 @@ import unicodedata
 
 def normalize_name(name):
     """
-    Converts player names into a normalized format for matching.
-    Example:
-    "Ja'Marr Chase"
-        ↓
-    "jamarrchase" 
+    Normalize player names for cross-source matching.
+
+    Removes:
+    - capitalization differences
+    - punctuation
+    - accents
+    - common generational suffixes
     """
 
-    name = unicodedata.normalize("NFKD", name)
-    name = name.encode("ascii", "ignore").decode("ascii")
+    if not name:
+        return ""
 
-    name = name.lower()
-    name = re.sub(r"[^a-z0-9]", "", name)
+    name = unicodedata.normalize(
+        "NFKD",
+        name
+    )
+
+    name = name.encode(
+        "ascii",
+        "ignore"
+    ).decode("ascii")
+
+    name = name.lower().strip()
+
+    # Remove common name suffixes.
+    name = re.sub(
+        r"\s+(jr|sr|ii|iii|iv|v)\.?$",
+        "",
+        name
+    )
+
+    # Remove remaining punctuation/spaces.
+    name = re.sub(
+        r"[^a-z0-9]",
+        "",
+        name
+    )
 
     return name
-
