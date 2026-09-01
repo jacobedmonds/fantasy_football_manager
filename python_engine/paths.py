@@ -32,6 +32,20 @@ FINAL_DATASET = (
     / "master_players_with_projections.csv"
 )
 
+PLAYER_VALUES = (
+    ENGINE_DATA_DIR
+    / "player_values.csv"
+)
+
+DRAFT_STATE = (
+    ENGINE_DATA_DIR
+    / "draft_state.json"
+)
+
+LEAGUE_SETTINGS = (
+    ENGINE_DATA_DIR
+    / "league_settings.json"
+)
 
 def ensure_directories():
     DATASETS_DIR.mkdir(parents=True, exist_ok=True)

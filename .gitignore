@@ -1,8 +1,8 @@
-.DS_Store
+.vscode/
 __pycache__/
 *.py[cod]
-
 .venv/
-venv/
-
-.env
+java-app/target/
+python_engine/data/draft_state.json
+python_engine/data/league_settings.json
+.DS_Store

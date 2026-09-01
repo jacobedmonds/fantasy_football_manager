@@ -1,6 +1,6 @@
 from python_engine.paths import (
     ADP_RAW,
-    FINAL_DATASET,
+    PLAYER_VALUES,
 )
 
 from python_engine.scripts.download_players import (
@@ -29,6 +29,10 @@ from python_engine.scripts.clean_projections import (
 
 from python_engine.scripts.merge_projections import (
     main as merge_projections,
+)
+
+from python_engine.analytics.calculate_vor import (
+    main as calculate_vor,
 )
 
 
@@ -82,6 +86,10 @@ def main():
             "Merge projections",
             merge_projections,
         ),
+        (
+            "Calculate draft values and tiers",
+            calculate_vor,
+        ),      
     ]
 
     try:
@@ -109,7 +117,7 @@ def main():
 
     print()
     print("Final dataset:")
-    print(FINAL_DATASET)
+    print(PLAYER_VALUES)
 
 
 if __name__ == "__main__":

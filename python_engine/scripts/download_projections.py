@@ -9,7 +9,14 @@ BASE_URL = (
     "stats/{}/2026/season/projections/ppr/"
 )
 
-POSITIONS = ["QB", "RB", "WR", "TE"]
+POSITIONS = [
+    "QB",
+    "RB",
+    "WR",
+    "TE",
+    "K",
+    "DST",
+]
 
 
 def get_projections(position):

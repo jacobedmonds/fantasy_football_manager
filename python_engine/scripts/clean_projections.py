@@ -9,6 +9,53 @@ from python_engine.paths import (
 INPUT_FILE = CBS_PROJECTIONS_RAW
 OUTPUT_FILE = CBS_PROJECTIONS
 
+DEFENSE_TEAM_MAP = {
+    "Arizona": "ARI",
+    "Atlanta": "ATL",
+    "Baltimore": "BAL",
+    "Buffalo": "BUF",
+    "Carolina": "CAR",
+    "Chicago": "CHI",
+    "Cincinnati": "CIN",
+    "Cleveland": "CLE",
+    "Dallas": "DAL",
+    "Denver": "DEN",
+    "Detroit": "DET",
+    "Green Bay": "GB",
+    "Houston": "HOU",
+    "Indianapolis": "IND",
+    "Jacksonville": "JAX",
+    "Kansas City": "KC",
+    "Las Vegas": "LV",
+    "L.A. Chargers": "LAC",
+    "L.A. Rams": "LAR",
+    "Miami": "MIA",
+    "Minnesota": "MIN",
+    "New England": "NE",
+    "New Orleans": "NO",
+    "N.Y. Giants": "NYG",
+    "N.Y. Jets": "NYJ",
+    "Philadelphia": "PHI",
+    "Pittsburgh": "PIT",
+    "San Francisco": "SF",
+    "Seattle": "SEA",
+    "Tampa Bay": "TB",
+    "Tennessee": "TEN",
+    "Washington": "WAS",
+}
+
+def parse_number(value):
+    if value in {
+        "",
+        "-",
+        "—",
+        None,
+    }:
+        return 0.0
+    return float(
+        str(value).replace(",", "")
+    )
+
 def parse_player_name(player_string, position):
     pattern = rf"^.*?\s{position}\s([A-Z]{{2,3}})\s(.+?)\s{position}\s\1$"
     match = re.match(pattern, player_string)
@@ -30,28 +77,77 @@ def main():
             # Skip headers
             if not values:
                 continue
-            if values[0] in ["", "Player"]:
+            if values[0] in [
+                "",
+                "Player",
+                "Team",
+            ]:
                 continue
+
+
             player_string = values[0]
-            name, team = parse_player_name(
-                player_string,
-                position
-            )
-            if name is None:
-                print(f"Could not parse: {player_string}")
+            # CBS includes fullbacks in the RB table.
+            # They are not relevant to this draft model.
+            if (re.search(
+                    r"\sFB\s",
+                    player_string
+                )
+            ):
                 continue
+            if position == "DST":
+                team = DEFENSE_TEAM_MAP.get(
+                    player_string
+                )
+                if team is None:
+                    print(
+                        f"Unknown defense team: "
+                        f"{player_string}"
+                    )
+                    continue
+                name = f"{team} Defense"
+                position = "DEF"
+            else:
+                name, team = parse_player_name(
+                    player_string,
+                    position
+                )
+                if name is None:
+                    print(
+                        f"Could not parse: "
+                        f"{player_string}"
+                    )
+                    continue
 
             # --------------------------------
             # Common fields
             # --------------------------------
 
+            fantasy_points = parse_number(
+                values[-2]
+            )
+
+            fantasy_ppg = parse_number(
+                values[-1]
+            )
+
+            if position == "DEF":
+                if fantasy_ppg > 0:
+                    games = round(
+                        fantasy_points
+                        / fantasy_ppg
+                    )
+                else:
+                    games = 0
+            else:
+                games = int(values[1])
+
             player = {
                 "name": name,
                 "team": team,
                 "position": position,
-                "games": int(values[1]),
-                "fantasy_points": float(values[-2]),
-                "fantasy_ppg": float(values[-1])
+                "games": games,
+                "fantasy_points": fantasy_points,
+                "fantasy_ppg": fantasy_ppg,
             }
 
             # --------------------------------
@@ -141,6 +237,76 @@ def main():
                         "rush_td": "",
                         "fumbles_lost": int(values[8])
                     })
+            # --------------------------------
+            # Kicker
+            # --------------------------------
+
+            elif position == "K":
+                player.update({
+                    "fg_made":
+                        parse_number(values[2]),
+                    "fg_attempts":
+                        parse_number(values[3]),
+                    "fg_made_0_19":
+                        parse_number(values[5]),
+                    "fg_attempts_0_19":
+                        parse_number(values[6]),
+                    "fg_made_20_29":
+                        parse_number(values[7]),
+                    "fg_attempts_20_29":
+                        parse_number(values[8]),
+                    "fg_made_30_39":
+                        parse_number(values[9]),
+                    "fg_attempts_30_39":
+                        parse_number(values[10]),
+                    "fg_made_40_49":
+                        parse_number(values[11]),
+                    "fg_attempts_40_49":
+                        parse_number(values[12]),
+                    "fg_made_50_plus":
+                        parse_number(values[13]),
+                    "fg_attempts_50_plus":
+                        parse_number(values[14]),
+                    "extra_points_made":
+                        parse_number(values[15]),
+                    "extra_points_attempted":
+                        parse_number(values[16]),
+                })
+
+            # --------------------------------
+            # Defense
+            # --------------------------------
+
+            elif position == "DEF":
+                player.update({
+                    "defense_interceptions":
+                        parse_number(values[1]),
+
+                    "safeties":
+                        parse_number(values[2]),
+
+                    "sacks":
+                        parse_number(values[3]),
+
+                    "tackles":
+                        parse_number(values[4]),
+
+                    "fumble_recoveries":
+                        parse_number(values[5]),
+
+                    "forced_fumbles":
+                        parse_number(values[6]),
+
+                    "defense_td":
+                        parse_number(values[7]),
+
+                    "points_allowed":
+                        parse_number(values[8]),
+
+                    "points_allowed_per_game":
+                        parse_number(values[9]),
+                })
+
             cleaned_players.append(player)
 
     # --------------------------------
@@ -171,7 +337,30 @@ def main():
         "pass_td",
         "interceptions",
         "passer_rating",
-        "fumbles_lost"
+        "fumbles_lost",
+        "fg_made",
+        "fg_attempts",
+        "fg_made_0_19",
+        "fg_attempts_0_19",
+        "fg_made_20_29",
+        "fg_attempts_20_29",
+        "fg_made_30_39",
+        "fg_attempts_30_39",
+        "fg_made_40_49",
+        "fg_attempts_40_49",
+        "fg_made_50_plus",
+        "fg_attempts_50_plus",
+        "extra_points_made",
+        "extra_points_attempted",
+        "defense_interceptions",
+        "safeties",
+        "sacks",
+        "tackles",
+        "fumble_recoveries",
+        "forced_fumbles",
+        "defense_td",
+        "points_allowed",
+        "points_allowed_per_game",
     ]
 
 

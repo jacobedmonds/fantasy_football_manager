@@ -203,6 +203,25 @@ def main():
                 "active":
                     sleeper_player["active"],
 
+                "age":
+                    sleeper_player["age"],
+
+                "years_exp":
+                    sleeper_player["years_exp"],
+
+                "depth_chart_position":
+                    sleeper_player[
+                        "depth_chart_position"
+                    ],
+
+                "depth_chart_order":
+                    sleeper_player[
+                        "depth_chart_order"
+                    ],
+
+                "injury_status":
+                    sleeper_player["injury_status"],
+
                 "consensus_adp":
                     adp_player["consensus_adp"],
 
@@ -230,6 +249,63 @@ def main():
 
 
     # --------------------------------------------------
+    # Add team defenses from Sleeper
+    # --------------------------------------------------
+
+    existing_player_ids = {
+        player["player_id"]
+        for player in matched
+    }
+
+    defenses_added = 0
+
+    for sleeper_player in sleeper_players:
+        if sleeper_player["position"] != "DEF":
+            continue
+
+        player_id = sleeper_player["player_id"]
+
+        if player_id in existing_player_ids:
+            continue
+
+        team = sleeper_player["team"]
+
+        matched.append({
+            "player_id": player_id,
+            "name": f"{team} Defense",
+            "team": team,
+            "position": "DEF",
+            "status": sleeper_player["status"],
+            "active": sleeper_player["active"],
+            "age": sleeper_player["age"],
+            "years_exp": (
+                sleeper_player["years_exp"]
+            ),
+            "depth_chart_position": (
+                sleeper_player[
+                    "depth_chart_position"
+                ]
+            ),
+            "depth_chart_order": (
+                sleeper_player[
+                    "depth_chart_order"
+                ]
+            ),
+            "injury_status": (
+                sleeper_player["injury_status"]
+            ),
+            "consensus_adp": "",
+            "sleeper_adp": "",
+            "position_rank": "",
+            "bye": "",
+            "match_method": "sleeper_defense",
+        })
+
+        existing_player_ids.add(player_id)
+        defenses_added += 1
+
+
+    # --------------------------------------------------
     # Save master dataset
     # --------------------------------------------------
 
@@ -240,6 +316,11 @@ def main():
         "position",
         "status",
         "active",
+        "age",
+        "years_exp",
+        "depth_chart_position",
+        "depth_chart_order",
+        "injury_status",
         "consensus_adp",
         "sleeper_adp",
         "position_rank",
@@ -276,6 +357,11 @@ def main():
 
     print(f"Matched: {len(matched)}")
     print(f"Unmatched: {len(unmatched)}")
+
+    print(
+        f"Defenses added from Sleeper: "
+        f"{defenses_added}"
+    )
 
     print()
 

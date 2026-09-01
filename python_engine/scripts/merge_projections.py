@@ -5,10 +5,26 @@ from python_engine.paths import (
     MASTER_PLAYERS,
 )
 from python_engine.utils.name_utils import normalize_name
+from python_engine.analytics.calculate_fantasy_points import (
+    calculate_fantasy_points,
+)
 
 MASTER_FILE = MASTER_PLAYERS
 PROJECTION_FILE = CBS_PROJECTIONS
 OUTPUT_FILE = FINAL_DATASET
+
+PROJECTION_STATS = [
+    "pass_yards",
+    "pass_td",
+    "interceptions",
+    "rush_yards",
+    "rush_td",
+    "targets",
+    "receptions",
+    "rec_yards",
+    "rec_td",
+    "fumbles_lost",
+]
 
 
 def main():
@@ -148,15 +164,41 @@ def main():
         merged_player = player.copy()
         if projection:
             matched += 1
+            projected_games = float(
+                projection["games"]
+            )
+            custom_fantasy_points = (
+                calculate_fantasy_points(projection)
+            )
             merged_player["projected_games"] = (
                 projection["games"]
             )
-            merged_player["projected_fantasy_points"] = (
+
+            # CBS's published fantasy-point calculation
+            merged_player["cbs_fantasy_points"] = (
                 projection["fantasy_points"]
             )
-            merged_player["projected_fantasy_ppg"] = (
+            merged_player["cbs_fantasy_ppg"] = (
                 projection["fantasy_ppg"]
             )
+
+            # Hypebeast INC. league-specific calculation
+            merged_player["projected_fantasy_points"] = (
+                custom_fantasy_points
+            )
+            if projected_games > 0:
+                merged_player["projected_fantasy_ppg"] = round(
+                    custom_fantasy_points / projected_games,
+                    1
+                )
+            else:
+                merged_player["projected_fantasy_ppg"] = ""
+
+            for stat in PROJECTION_STATS:
+                merged_player[f"projected_{stat}"] = (
+                    projection.get(stat, "")
+                )
+
             merged_player["projection_match_method"] = (
                 match_method
             )
@@ -164,8 +206,12 @@ def main():
         else:
             unmatched += 1
             merged_player["projected_games"] = ""
+            merged_player["cbs_fantasy_points"] = ""
+            merged_player["cbs_fantasy_ppg"] = ""
             merged_player["projected_fantasy_points"] = ""
             merged_player["projected_fantasy_ppg"] = ""
+            for stat in PROJECTION_STATS:
+                merged_player[f"projected_{stat}"] = ""
             merged_player["projection_match_method"] = ""
             merged_player["has_projection"] = False
 
